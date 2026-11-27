@@ -45,7 +45,11 @@ export default {
       const tokenPrefixRoot = `/${configuredSecret}/`;
 
       if (rawPath.startsWith(tokenPrefixV2)) {
-        rawPath = '/v2/' + rawPath.slice(tokenPrefixV2.length);
+        const remainder = rawPath.slice(tokenPrefixV2.length);
+        // registry-mirrors 会在配置的前缀后再追加 /v2/。
+        rawPath = remainder === 'v2' || remainder.startsWith('v2/')
+          ? '/' + remainder
+          : '/v2/' + remainder;
         isAuthenticated = true;
       } else if (rawPath === tokenExactV2 || rawPath === tokenExactV2 + '/') {
         rawPath = '/v2/';
@@ -77,7 +81,7 @@ export default {
     }
 
     // ── 步骤 4：处理 /token 或 Auth 请求代理（支持 Docker Hub 凭据注入）──
-    if (rawPath.endsWith('/token') || rawPath.includes('/auth')) {
+    if (rawPath === '/token' || rawPath === '/auth') {
       const authTargetUrl = new URL(url.search, DOCKER_AUTH_URL);
       const authHeaders = new Headers(request.headers);
       authHeaders.set('Host', new URL(DOCKER_AUTH_URL).host);
